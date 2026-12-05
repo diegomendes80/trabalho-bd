@@ -31,7 +31,6 @@ export const query = async <T extends QueryResultRow = any>(
   return result.rows;
 };
 
-// Se o banco aceitar a conexão com essa senha, a senha está correta.
 export const validarSenha = async (
   perfil: Perfil,
   senha: string,
@@ -46,8 +45,10 @@ export const validarSenha = async (
   try {
     await client.connect();
     return true;
-  } catch {
-    return false;
+  } catch (error: any) {
+    // 28P01 = invalid_password. Outro código = banco fora do ar etc.
+    if (error?.code === "28P01") return false;
+    throw error;
   } finally {
     await client.end().catch(() => {});
   }

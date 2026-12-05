@@ -4,19 +4,23 @@ import { Root } from "./pages/root/root.tsx";
 import { ScrollTop } from "./components/UI/scrollTop/scrollTop.tsx";
 import { Profile } from "./pages/profile/profile.tsx";
 import { MediaPage } from "./pages/media/mediaPage.tsx";
+import { Login } from "./pages/login/login.tsx";
+import { ProtectedRoute } from "./components/ProtectedRoute/ProtectedRoute.tsx";
 import { Box } from "@mui/material";
-
 
 function App() {
   return (
     <Box component="div" className="app-root">
+      <ScrollTop />
 
-      <ScrollTop/>
-      
       <Routes>
-        <Route path="/" element={<Root />} />
-        <Route path="/profile" element={<Profile/>}/>
-        <Route path="/media/:name" element={<MediaPage/>}/>
+        <Route path="/login" element={<Login />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/" element={<Root />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/media/:name" element={<MediaPage />} />
+        </Route>
       </Routes>
     </Box>
   );
