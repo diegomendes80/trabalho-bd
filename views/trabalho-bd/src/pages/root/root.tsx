@@ -10,7 +10,8 @@ import { ModalReview } from "../../components/modalReview/modalReview";
 import type { Media } from "../../types/media";
 
 export const Root = () => {
-  const [mediaTypeExibition, setMediaTypeExibition] = useState("movies");
+  // const [mediaTypeExibition, setMediaTypeExibition] = useState("movies");
+  const mediaTypeExibition = "movies";
   const [openSearch, setOpenSearch] = useState(false);
   const [openLogSearch, setOpenLogSearch] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -36,36 +37,18 @@ export const Root = () => {
     };
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   }, [openReview, openLogSearch, openSearch]);
 
-  const toggleMediaTypeExibition = (type: "movies" | "series") => {
-    setMediaTypeExibition(type);
+  // const toggleMediaTypeExibition = (type: "movies" | "series") => {
+  //   setMediaTypeExibition(type);
 
-    console.log(type);
-  };
+  //   console.log(type);
+  // };
 
   return (
     <Box component="div" className="root">
       <Header
-        onToggleMediaType={toggleMediaTypeExibition}
+        // onToggleMediaType={toggleMediaTypeExibition}
         onClickInputSearch={setOpenSearch}
         searchValue={searchValue}
         onChangeSearch={setSearchValue}

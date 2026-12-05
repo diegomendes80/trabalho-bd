@@ -89,7 +89,10 @@ export const getPopularMovies = async (): Promise<Media[]> => {
         const credits = await creditsRes.json();
         const director = credits.crew.find((c: any) => c.job === "Director");
         const c = details?.production_companies?.[0];
-        const producer: Producer = {name: c?.name ?? "Não informado", country: c?.origin_country ?? "Não informado"}
+        const producer: Producer = {
+          name: c?.name ?? "Não informado",
+          country: c?.origin_country ?? "Não informado",
+        };
 
         return {
           name: details.title,
@@ -103,7 +106,7 @@ export const getPopularMovies = async (): Promise<Media[]> => {
             ? new Date(details.release_date).getFullYear()
             : 0,
           minuteDuration: details.runtime || 0,
-          producer:producer,
+          producer: producer,
           saved: false,
         } as Media;
       }),
@@ -124,78 +127,40 @@ export const getMovie = async (name: string): Promise<Media[]> => {
 
     const data = await response.json();
 
-    const medias = await Promise.all(
-      data.results
-        .filter(
-          (m: any) =>
-            (m.media_type === "movie" || m.media_type === "tv") &&
-            m.poster_path,
-        )
-        .map(async (m: any) => {
-          if (m.media_type == "movie") {
-            const details = await getMovieDetails(m.id);
-            // créditos para pegar diretor
-            const creditsRes = await fetch(
-              `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
-            );
-            const credits = await creditsRes.json();
-            const director = credits.crew.find(
-              (c: any) => c.job === "Director",
-            );
+   const medias = await Promise.all(
+  data.results
+    .filter((m: any) => m.media_type === "movie" && m.poster_path)
+    .map(async (m: any) => {
+      const details = await getMovieDetails(m.id);
+      // créditos para pegar diretor
+      const creditsRes = await fetch(
+        `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
+      );
+      const credits = await creditsRes.json();
+      const director = credits.crew.find((c: any) => c.job === "Director");
 
-            const c = details?.production_companies?.[0];
-            const producer: Producer = {name: c?.name ?? "Não informado", country: c?.origin_country ?? "Não informado"}
+      const c = details?.production_companies?.[0];
+      const producer: Producer = {
+        name: c?.name ?? "Não informado",
+        country: c?.origin_country ?? "Não informado",
+      };
 
-            return {
-              id: m.id,
-              name: m.title,
-              type: "movies",
-              sinopse: m.overview?.trim() || "Sinopse não disponível",
-              genders: details.genres?.map((g: any) => g.name) || [],
-              srcBanner: m.backdrop_path
-                ? `${IMG_URL}/w1280${m.backdrop_path}`
-                : "",
-              srcBannerMobile: m.poster_path
-                ? `${IMG_URL}/w500${m.poster_path}`
-                : "",
-              director: director?.name || "Diretor não disponível",
-              releaseYear: m.release_date
-                ? new Date(m.release_date).getFullYear()
-                : 0,
-              minuteDuration: details.runtime || 0,
-              producer: producer,
-              saved: false,
-            } as Media;
-          } else {
-            const details = await getTvShowDetails(m.id);
-            const creator = details.created_by?.[0];
-            const c = details?.production_companies?.[0];
-            const producer: Producer = {name: c?.name ?? "Não informado", country: c?.origin_country ?? "Não informado"}
-
-            return {
-              id: m.id,
-              name: m.name,
-              type: "series",
-              sinopse: m.overview?.trim() || "Sinopse não disponível",
-              genders: details.genres?.map((g: any) => g.name) || [],
-              srcBanner: m.backdrop_path
-                ? `${IMG_URL}/w1280${m.backdrop_path}`
-                : "",
-              srcBannerMobile: m.poster_path
-                ? `${IMG_URL}/w500${m.poster_path}`
-                : "",
-              director: creator?.name || "Diretor não disponível",
-              releaseYear: m.first_air_date
-                ? new Date(m.first_air_date).getFullYear()
-                : 0,
-              qtdEpisodes: details.number_of_episodes || 0,
-              qtdSeasons: details.number_of_seasons || 0,
-              producer: producer,
-              saved: false,
-            } as Media;
-          }
-        }),
-    );
+      return {
+        id: m.id,
+        name: m.title,
+        type: "movies",
+        sinopse: m.overview?.trim() || "Sinopse não disponível",
+        genders: details.genres?.map((g: any) => g.name) || [],
+        srcBanner: m.backdrop_path ? `${IMG_URL}/w1280${m.backdrop_path}` : "",
+        srcBannerMobile: m.poster_path ? `${IMG_URL}/w500${m.poster_path}` : "",
+        director: director?.name || "Diretor não disponível",
+        releaseYear: m.release_date ? new Date(m.release_date).getFullYear() : 0,
+        minuteDuration: details.runtime || 0,
+        producer,
+        saved: false,
+      } as Media;
+    }),
+);
 
     return medias;
   } catch (error) {
@@ -206,91 +171,58 @@ export const getMovie = async (name: string): Promise<Media[]> => {
 
 export const getRatedMediaByGenre = async (
   genres: string[],
-  type: string,
 ): Promise<Media[]> => {
-  const isMovie = type === "movies";
-  const endpoint = isMovie ? "/discover/movie" : "/discover/tv";
-  const map = isMovie ? MOVIE_GENRES : TV_GENRES;
-
   const genreIds = genres
-    .map((g) => map[g])
+    .map((g) => MOVIE_GENRES[g])
     .filter(Boolean)
     .join("|");
 
+  if (!genreIds) return [];
+
   try {
     const response = await fetch(
-      `${API_URL}${endpoint}?api_key=${API_KEY}&${LANGUAGE}&with_genres=${genreIds}&sort_by=popularity.desc`,
+      `${API_URL}/discover/movie?api_key=${API_KEY}&${LANGUAGE}&with_genres=${genreIds}&sort_by=popularity.desc`,
     );
 
     const data = await response.json();
 
     const medias = await Promise.all(
       data.results
-        .filter((m:any) => m.poster_path)
+        .filter((m: any) => m.poster_path)
         .slice(0, 10)
         .map(async (m: any) => {
-          if (isMovie) {
-            const details = await getMovieDetails(m.id);
-            // créditos para pegar diretor
-            const creditsRes = await fetch(
-              `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
-            );
-            const credits = await creditsRes.json();
-            const director = credits.crew.find(
-              (c: any) => c.job === "Director",
-            );
+          const details = await getMovieDetails(m.id);
 
-            const c = details?.production_companies?.[0];
-            const producer: Producer = {name: c?.name ?? "Não informado", country: c?.origin_country ?? "Não informado"}
+          const creditsRes = await fetch(
+            `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
+          );
+          const credits = await creditsRes.json();
+          const director = credits.crew.find((c: any) => c.job === "Director");
 
-            return {
-              id: m.id,
-              name: m.title,
-              type: "movies",
-              sinopse: m.overview?.trim() || "Sinopse não disponível",
-              genders: details.genres?.map((g: any) => g.name) || [],
-              srcBanner: m.backdrop_path
-                ? `${IMG_URL}/w1280${m.backdrop_path}`
-                : "",
-              srcBannerMobile: m.poster_path
-                ? `${IMG_URL}/w500${m.poster_path}`
-                : "",
-              director: director?.name || "Diretor não disponível",
-              releaseYear: m.release_date
-                ? new Date(m.release_date).getFullYear()
-                : 0,
-              minuteDuration: details.runtime || 0,
-              producer: producer,
-              saved: false,
-            } as Media;
-          } else {
-            const details = await getTvShowDetails(m.id);
-            const creator = details.created_by?.[0];
-            const c = details?.production_companies?.[0];
-            const producer: Producer = {name: c?.name ?? "Não informado", country: c?.origin_country ?? "Não informado"}
+          const c = details?.production_companies?.[0];
+          const producer: Producer = {
+            name: c?.name ?? "Não informado",
+            country: c?.origin_country ?? "Não informado",
+          };
 
-            return {
-              id: m.id,
-              name: m.name,
-              type: "series",
-              sinopse: m.overview?.trim() || "Sinopse não disponível",
-              genders: details.genres?.map((g: any) => g.name) || [],
-              srcBanner: m.backdrop_path
-                ? `${IMG_URL}/w1280${m.backdrop_path}`
-                : "",
-              srcBannerMobile: m.poster_path
-                ? `${IMG_URL}/w500${m.poster_path}`
-                : "",
-              director: creator?.name || "Diretor não disponível",
-              releaseYear: m.first_air_date
-                ? new Date(m.first_air_date).getFullYear()
-                : 0,
-              qtdEpisodes: details.number_of_episodes || 0,
-              qtdSeasons: details.number_of_seasons || 0,
-              producer: producer,
-              saved: false,
-            } as Media;
-          }
+          return {
+            id: m.id,
+            name: m.title,
+            type: "movies",
+            sinopse: m.overview?.trim() || "Sinopse não disponível",
+            genders: details?.genres?.map((g: any) => g.name) || [],
+            srcBanner: m.backdrop_path
+              ? `${IMG_URL}/w1280${m.backdrop_path}`
+              : "",
+            srcBannerMobile: `${IMG_URL}/w500${m.poster_path}`,
+            director: director?.name || "Diretor não disponível",
+            releaseYear: m.release_date
+              ? new Date(m.release_date).getFullYear()
+              : 0,
+            minuteDuration: details?.runtime || 0,
+            producer,
+            saved: false,
+          } as Media;
         }),
     );
 
