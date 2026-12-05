@@ -1,25 +1,20 @@
+import { query } from "../db";
+
 export interface UserRecord {
-  id: number;
-  name: string;
-  usercode: string;
+  codigo_usuario: number;
+  nome: string;
   email: string;
-  passwordHash: string;
+  usuario: string;
+  data_nascimento: Date | null;
 }
-
-//mock for testing
-const users: UserRecord[] = [
-  {
-    id: 1,
-    name: "Sherlock Holmes",
-    usercode: "SH001",
-    email: "sherlock@email.com",
-    passwordHash: "$2b$10$GuGSdOCY0I4r84SEihw7quUsw.jz2lZuvSS9kBL5KEsDPFCMbkGQi",
-  },
-];
-
 
 export const userRepository = {
   async findByEmail(email: string): Promise<UserRecord | undefined> {
-    return users.find((u) => u.email === email.toLowerCase());
+    const rows = await query<UserRecord>(
+      "reader",
+      "SELECT codigo_usuario, nome, email, usuario, data_nascimento FROM usuario WHERE LOWER(email) = LOWER($1)",
+      [email],
+    );
+    return rows[0];
   },
 };
