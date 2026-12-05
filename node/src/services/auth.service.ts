@@ -1,8 +1,16 @@
-import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env";
+import { validarSenha } from "../db";
 import { userRepository } from "../repositories/user.repository";
 
+export type Role = "comum" | "admin";
+
+export interface AuthUser {
+  id: number | null; // null para o admin (não existe na tabela usuario)
+  name: string;
+  email: string;
+  role: Role;
+}
 
 export class InvalidCredentialsError extends Error {
   constructor() {
@@ -10,25 +18,50 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
+const gerarToken = (user: AuthUser) =>
+  jwt.sign(user, env.jwtSecret, { expiresIn: "1h" });
+
 export const authService = {
   async login(email: string, password: string) {
-    const user = await userRepository.findByEmail(email);
-    if (!user) throw new InvalidCredentialsError();
+    const emailNorm = email.trim().toLowerCase();
 
-    const passwordOk = await bcrypt.compare(password, user.passwordHash);
-    if (!passwordOk) throw new InvalidCredentialsError();
+    // Admin: identidade no .env, senha validada contra o role admin_filmes
+    if (emailNorm === env.adminEmail) {
+      const ok = await validarSenha("admin", password);
+      if (!ok) throw new InvalidCredentialsError();
 
-    const token = jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: "1h" });
+      const user: AuthUser = {
+        id: null,
+        name: "Administrador",
+        email: emailNorm,
+        role: "admin",
+      };
+      return { token: gerarToken(user), user };
+    }
 
+    // Comum: precisa existir em usuario, senha validada contra leitor_filmes
+    const record = await userRepository.findByEmail(emailNorm);
+    if (!record) throw new InvalidCredentialsError();
+
+    const ok = await validarSenha("reader", password);
+    if (!ok) throw new InvalidCredentialsError();
+
+    const user: AuthUser = {
+      id: record.codigo_usuario,
+      name: record.nome,
+      email: record.email,
+      role: "comum",
+    };
+    return { token: gerarToken(user), user };
+  },
+
+  verificarToken(token: string): AuthUser {
+    const payload = jwt.verify(token, env.jwtSecret) as AuthUser;
     return {
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        usercode: user.usercode,
-        email: user.email,
-      },
+      id: payload.id,
+      name: payload.name,
+      email: payload.email,
+      role: payload.role,
     };
   },
 };
-
