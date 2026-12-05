@@ -69,11 +69,11 @@ export const HomeProfileInfo = ({ user }: HomeProfileInfoProps) => {
           <Typography variant="body1" className="card__text">Filmes</Typography>
         </Box>
 
-         <Box component={"div"} className="cards__card series">
+         {/* <Box component={"div"} className="cards__card series">
           <MovieOutlinedIcon className="card__icon"/>
           <Typography variant="body1" className="card__value">{TotalSeries.toString()}</Typography>
           <Typography variant="body1" className="card__text">Séries</Typography>
-        </Box>
+        </Box> */}
       </Box>
     </Box>
   );

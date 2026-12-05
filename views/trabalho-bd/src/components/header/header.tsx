@@ -1,7 +1,7 @@
 import "./header.scss";
 import Box from "@mui/material/Box";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import { SwitchButton } from "../UI/toggleButton/togglebutton.tsx";
+// import { SwitchButton } from "../UI/toggleButton/togglebutton.tsx";
 import { ActionButton } from "../UI/actionButton/actionButton.tsx";
 import { ProfileIcon } from "../UI/profileIcon/profileIcon.tsx";
 import { Logo } from "../UI/logo/logo.tsx";
@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 
 
 interface HeaderProps {
-  onToggleMediaType?: (type: "movies" | "series") => void;
+  // onToggleMediaType?: (type: "movies" | "series") => void;
   onClickInputSearch?: (type: boolean) => void;
   searchValue?: string;
   onChangeSearch?: (type: string) => void;
@@ -18,7 +18,7 @@ interface HeaderProps {
 }
 
 export const Header = ({
-  onToggleMediaType,
+  // onToggleMediaType,
   onClickInputSearch,
   searchValue,
   onChangeSearch,
@@ -50,9 +50,9 @@ export const Header = ({
       </Box>
 
       <Box component="div" className="header__actions">
-        <Box component="div" className="header__theme-switch">
-          <SwitchButton onToggleMediaType={(t) => onToggleMediaType?.(t)} />
-        </Box>
+        {/* <Box component="div" className="header__theme-switch">
+          <SwitchButton />
+        </Box> */}
 
         <Box component="div" className="header__action-review">
           <ActionButton
