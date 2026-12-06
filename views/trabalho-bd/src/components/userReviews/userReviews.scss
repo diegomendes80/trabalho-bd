@@ -29,16 +29,39 @@
   }
 }
 
-@media(max-width:1200px){
-    .user-reviews-root{
-        width: 100%;
+.user-reviews__count {
+  margin-left: 0.8rem;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--inputBorderColor);
+  background: rgba(25, 200, 230, 0.1);
+  color: var(--action1);
+  font-family: "JetBrains Mono", sans-serif;
+  font-size: 14px;
+  vertical-align: middle;
+}
 
-        .user-reviews__title{
-          font-size: 35px;
+.user-reviews__reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 1rem;
+}
 
-          .user-reviews__icon{
-            font-size: 30px;
-          }
-        }
+.user-reviews__empty {
+  color: var(--secondary-text);
+  font-family: "Inter", sans-serif;
+}
+
+@media (max-width: 1200px) {
+  .user-reviews-root {
+    width: 100%;
+
+    .user-reviews__title {
+      font-size: 35px;
+
+      .user-reviews__icon {
+        font-size: 30px;
+      }
     }
+  }
 }

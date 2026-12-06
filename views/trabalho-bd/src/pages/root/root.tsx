@@ -80,7 +80,7 @@ export const Root = () => {
       />
 
       <Box component="div" className="main">
-        <MainContent typeMedia={mediaTypeExibition} />
+        <MainContent/>
         <DashboardSection />
       </Box>
     </Box>

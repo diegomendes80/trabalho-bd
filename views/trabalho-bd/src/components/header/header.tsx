@@ -6,8 +6,10 @@ import { ActionButton } from "../UI/actionButton/actionButton.tsx";
 import { ProfileIcon } from "../UI/profileIcon/profileIcon.tsx";
 import { Logo } from "../UI/logo/logo.tsx";
 import { SearchInput } from "../UI/searchInput/searchInput.tsx";
-import { useNavigate } from "react-router-dom";
-
+import { useNavigate, useLocation } from "react-router-dom";
+import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import { useAuth } from "../../context/authContext";
 
 interface HeaderProps {
   // onToggleMediaType?: (type: "movies" | "series") => void;
@@ -22,11 +24,16 @@ export const Header = ({
   onClickInputSearch,
   searchValue,
   onChangeSearch,
-  onClickLog
+  onClickLog,
 }: HeaderProps) => {
-
-
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <Box component="header" className="header">
@@ -64,9 +71,36 @@ export const Header = ({
         </Box>
 
         <Box component="div" className="header__profile">
+          {user?.role === "admin" && (
+            <Box
+              component="button"
+              type="button"
+              className="header__icon-btn"
+              title="Painel admin"
+              onClick={() => navigate("/admin")}
+            >
+              <AdminPanelSettingsOutlinedIcon fontSize="small" />
+            </Box>
+          )}
+
           <ProfileIcon
-            name="Sherlock"
+            name={user?.name ?? ""}
+            onClick={() => {
+              if (user?.role === "admin") return navigate("/admin");
+              if (pathname === "/profile") return navigate("/");
+              navigate("/profile");
+            }}
           />
+
+          <Box
+            component="button"
+            type="button"
+            className="header__icon-btn"
+            title="Sair"
+            onClick={handleLogout}
+          >
+            <LogoutOutlinedIcon fontSize="small" />
+          </Box>
         </Box>
       </Box>
     </Box>

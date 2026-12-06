@@ -34,7 +34,7 @@ export const MediaPage = () => {
         isEditing={false} //mudar depois, se o filme ja tiver uma resenha do mesmo usuario
       />
       <Box component={"div"} className="media__stash">
-        <ReviewsMediaPage />
+        <ReviewsMediaPage mediaId={media.id}/>
         <Box component={"div"} className="stash__techinical">
           <TechnicalSheet media={media} />
           <MediaProducer media={media}/>

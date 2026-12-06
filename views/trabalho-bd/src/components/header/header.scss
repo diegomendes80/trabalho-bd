@@ -40,6 +40,32 @@
     align-items: center;
   }
 
+  .header__profile{
+    gap: .6rem;
+  }
+
+   .header__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--inputBorderColor);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--secondary-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+
+    &:hover {
+      color: var(--action1);
+      border-color: var(--inputBorderHoverColor);
+      background: rgba(25, 200, 230, 0.08);
+    }
+  }
+
   .header__action-review{
       .MuiButton-root{
         white-space: nowrap;
