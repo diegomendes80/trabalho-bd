@@ -48,14 +48,23 @@ export const TV_GENRES: Record<string, number> = {
 
 // ---------- API própria (PostgreSQL) ----------
 
-const apiGet = async (path: string): Promise<any> => {
+const apiSend = async (method: string, path: string, body?: unknown) => {
   const token = localStorage.getItem("token");
   const response = await fetch(`${API_URL}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: body ? JSON.stringify(body) : undefined,
   });
-  if (!response.ok) throw new Error(`Erro ${response.status} em ${path}`);
-  return response.json();
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message ?? `Erro ${response.status}`);
+  return data;
 };
+
+const apiGet = (path: string): Promise<any> => apiSend("GET", path);
 
 // ---------- TMDB: somente poster e banner ----------
 
@@ -104,8 +113,8 @@ const withImages = (movies: any[]): Promise<Media[]> =>
 
 export const getMovieDetails = async (id: string) => {
   try {
-    const results = await apiGet(`/movies/search?q=`);
-    return results.find((m: any) => String(m.id) === String(id));
+    const results = await apiGet(`/movies/by-ids?ids=${id}`);
+    return results[0];
   } catch (error) {
     console.log(error);
   }
@@ -144,6 +153,8 @@ export const getRatedMediaByGenre = async (
   }
 };
 
+// ---------- Resenhas ----------
+
 const buildReviews = async (rows: any[]): Promise<Review[]> => {
   const ids = [...new Set(rows.map((r: any) => r.mediaId))];
   if (ids.length === 0) return [];
@@ -156,10 +167,11 @@ const buildReviews = async (rows: any[]): Promise<Review[]> => {
   return rows
     .filter((r: any) => byId.has(r.mediaId))
     .map((r: any) => ({
+      id: r.id,
       text: r.text,
       username: r.username,
       date: r.date,
-      rate: r.rate / 2,
+      rate: r.rate / 2, // banco 0-10 -> estrelas 0-5
       media: byId.get(r.mediaId),
     })) as Review[];
 };
@@ -190,3 +202,12 @@ export const getMovieReviews = async (id: number): Promise<Review[]> => {
     return [];
   }
 };
+
+export const createReview = (mediaId: number, rate: number, text: string) =>
+  apiSend("POST", "/reviews", { mediaId, rate: rate * 2, text });
+
+export const updateReview = (id: number, rate: number, text: string) =>
+  apiSend("PUT", `/reviews/${id}`, { rate: rate * 2, text });
+
+export const deleteReview = (id: number) =>
+  apiSend("DELETE", `/reviews/${id}`);

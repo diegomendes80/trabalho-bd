@@ -1,4 +1,3 @@
-
 import "./reviewsMediaPage.scss";
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
@@ -9,12 +8,21 @@ import { getMovieReviews } from "../../services/movies";
 
 interface ReviewsMediaPageProps {
   mediaId?: number;
+  refreshKey?: number;
 }
 
-export const ReviewsMediaPage = ({ mediaId }: ReviewsMediaPageProps) => {
+export const ReviewsMediaPage = ({
+  mediaId,
+  refreshKey,
+}: ReviewsMediaPageProps) => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    if (mediaId == null) return;
+    getMovieReviews(mediaId).then(setReviews);
+  }, [mediaId, refreshKey]);
+  
   useEffect(() => {
     if (mediaId == null) {
       setLoading(false);
@@ -53,8 +61,8 @@ export const ReviewsMediaPage = ({ mediaId }: ReviewsMediaPageProps) => {
             </Typography>
 
             <Typography className="reviews-media-page__empty-description">
-              Este filme ainda não possui resenhas da comunidade.
-              Seja o primeiro a compartilhar sua opinião!
+              Este filme ainda não possui resenhas da comunidade. Seja o
+              primeiro a compartilhar sua opinião!
             </Typography>
           </Box>
         )}

@@ -11,8 +11,16 @@ import { DashboardReviews } from "../dashboardReviews/dashboardReviews";
 import { getReviews } from "../../services/movies";
 import type { Review } from "../../types/review";
 
-export const DashboardSection = () => {
+interface DashboardSectionProps {
+  refreshKey?: number;
+}
+
+export const DashboardSection = ({ refreshKey = 0 }: DashboardSectionProps) => {
   const [reviews, setReviews] = useState<Review[]>([]);
+
+  useEffect(() => {
+    getReviews().then(setReviews);
+  }, [refreshKey]);
 
   useEffect(() => {
     getReviews().then(setReviews);
