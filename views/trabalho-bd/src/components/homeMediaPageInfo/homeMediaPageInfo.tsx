@@ -30,7 +30,7 @@ export const HomeMediaPageInfo = ({ media, onClickReview }: HomeMediaPageInfoPro
         </Typography>
 
         <Box component={"div"} className="content__details">
-          <MediaRate rate={4.5} />
+          <MediaRate rate={media.rating ? Number((media.rating / 2).toFixed(1)) : 0} />
 
           <Box component={"span"} className="details__release-year">
             <DateRangeOutlinedIcon  className="details-icon"/>

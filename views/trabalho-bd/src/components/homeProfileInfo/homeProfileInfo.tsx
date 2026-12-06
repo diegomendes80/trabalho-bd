@@ -13,14 +13,18 @@ interface HomeProfileInfoProps {
 
 export const HomeProfileInfo = ({ user }: HomeProfileInfoProps) => {
 
-  const averageRate = user.reviews.reduce((a, r) => a + r.rate, 0) / user.reviews.length;
-  let totalMovies = 0; 
-  let TotalSeries = 0;
-  user.reviews.map((r) => {
-    if(r.media.type == "movies") totalMovies++;
-    else TotalSeries++;
-  })
+  const averageRate = user.reviews.length
+    ? Number(
+        (
+          user.reviews.reduce((a, r) => a + r.rate, 0) / user.reviews.length
+        ).toFixed(1),
+      )
+    : 0;
 
+  const totalMovies = user.reviews.filter(
+    (r) => r.media.type === "movies",
+  ).length;
+  
   return (
     <Box component="div" className="home-profile-info-root">
       <Box component={"div"} className="home-profile-info__presentation">
@@ -51,11 +55,11 @@ export const HomeProfileInfo = ({ user }: HomeProfileInfoProps) => {
           <Typography variant="body1" className="card__text">Resenhas</Typography>
         </Box>
 
-        <Box component={"div"} className="cards__card saveds">
+        {/* <Box component={"div"} className="cards__card saveds">
           <BookmarkBorderOutlinedIcon className="card__icon"/>
           <Typography variant="body1" className="card__value">{user.savedMedias.length.toString()}</Typography>
           <Typography variant="body1" className="card__text">Salvos</Typography>
-        </Box>
+        </Box> */}
 
         <Box component={"div"} className="cards__card average">
           <WorkspacePremiumOutlinedIcon className="card__icon"/>

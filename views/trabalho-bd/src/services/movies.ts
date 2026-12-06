@@ -1,11 +1,10 @@
 import type { Media } from "../types/media";
-import type { Producer } from "../types/producer";
-import { getTvShowDetails } from "./series";
+import type { Review } from "../types/review";
 
-const API_URL = "https://api.themoviedb.org/3";
+const API_URL = import.meta.env.VITE_API_URL;
+const TMDB_URL = "https://api.themoviedb.org/3";
 const IMG_URL = "https://image.tmdb.org/t/p";
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-const LANGUAGE = "language=pt-BR";
+const TMDB_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
 export const MOVIE_GENRES: Record<string, number> = {
   Ação: 28,
@@ -47,15 +46,66 @@ export const TV_GENRES: Record<string, number> = {
   Faroeste: 37,
 };
 
+// ---------- API própria (PostgreSQL) ----------
+
+const apiGet = async (path: string): Promise<any> => {
+  const token = localStorage.getItem("token");
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`Erro ${response.status} em ${path}`);
+  return response.json();
+};
+
+// ---------- TMDB: somente poster e banner ----------
+
+const imageCache = new Map<string, { banner: string; poster: string }>();
+
+const getImages = async (title: string, year: number) => {
+  const key = `${title}|${year}`;
+  const cached = imageCache.get(key);
+  if (cached) return cached;
+
+  let result = { banner: "", poster: "" };
+  try {
+    const res = await fetch(
+      `${TMDB_URL}/search/movie?api_key=${TMDB_KEY}&language=pt-BR&query=${encodeURIComponent(title)}&year=${year}`,
+    );
+    const data = await res.json();
+    const hit = data.results?.[0];
+    if (hit) {
+      result = {
+        banner: hit.backdrop_path ? `${IMG_URL}/w1280${hit.backdrop_path}` : "",
+        poster: hit.poster_path ? `${IMG_URL}/w500${hit.poster_path}` : "",
+      };
+    }
+  } catch (error) {
+    console.log(error);
+  }
+
+  imageCache.set(key, result);
+  return result;
+};
+
+// Completa cada filme do banco com as imagens do TMDB
+const withImages = (movies: any[]): Promise<Media[]> =>
+  Promise.all(
+    movies.map(async (m) => {
+      const img = await getImages(m.originalName ?? m.name, m.releaseYear);
+      return {
+        ...m,
+        srcBanner: img.banner || img.poster,
+        srcBannerMobile: img.poster || img.banner,
+      } as Media;
+    }),
+  );
+
+// ---------- Funções públicas (mesmos nomes de antes) ----------
+
 export const getMovieDetails = async (id: string) => {
   try {
-    const response = await fetch(
-      `${API_URL}/movie/${id}?api_key=${API_KEY}&${LANGUAGE}`,
-    );
-
-    const data = await response.json();
-
-    return data;
+    const results = await apiGet(`/movies/search?q=`);
+    return results.find((m: any) => String(m.id) === String(id));
   } catch (error) {
     console.log(error);
   }
@@ -63,56 +113,7 @@ export const getMovieDetails = async (id: string) => {
 
 export const getPopularMovies = async (): Promise<Media[]> => {
   try {
-    const response = await fetch(
-      `${API_URL}/trending/movie/week?api_key=${API_KEY}&${LANGUAGE}`,
-    );
-
-    const data = await response.json();
-
-    //Fiz essa pequena lógica que impede que um filme seja inserido sem a sua sinopse
-    let rawData = [];
-    for (const m of data.results) {
-      if (rawData.length > 4) break;
-
-      if (m.overview) rawData.push(m);
-    }
-
-    const movies = await Promise.all(
-      rawData.map(async (m: any) => {
-        // detalhes do filme
-        const details = await getMovieDetails(m.id);
-
-        // créditos para pegar diretor
-        const creditsRes = await fetch(
-          `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
-        );
-        const credits = await creditsRes.json();
-        const director = credits.crew.find((c: any) => c.job === "Director");
-        const c = details?.production_companies?.[0];
-        const producer: Producer = {
-          name: c?.name ?? "Não informado",
-          country: c?.origin_country ?? "Não informado",
-        };
-
-        return {
-          name: details.title,
-          type: "movies",
-          sinopse: details.overview?.trim() || "Sinopse não disponível",
-          genders: details.genres?.map((g: any) => g.name) || [],
-          srcBanner: `${IMG_URL}/w1280${details.backdrop_path}`,
-          srcBannerMobile: `${IMG_URL}/w500${details.poster_path}`,
-          director: director?.name || "Diretor não disponível",
-          releaseYear: details.release_date
-            ? new Date(details.release_date).getFullYear()
-            : 0,
-          minuteDuration: details.runtime || 0,
-          producer: producer,
-          saved: false,
-        } as Media;
-      }),
-    );
-
-    return movies;
+    return await withImages(await apiGet("/movies/trending"));
   } catch (error) {
     console.log(error);
     return [];
@@ -121,48 +122,9 @@ export const getPopularMovies = async (): Promise<Media[]> => {
 
 export const getMovie = async (name: string): Promise<Media[]> => {
   try {
-    const response = await fetch(
-      `${API_URL}/search/multi?query=${encodeURIComponent(name)}&language=pt-BR&api_key=${API_KEY}`,
+    return await withImages(
+      await apiGet(`/movies/search?q=${encodeURIComponent(name)}`),
     );
-
-    const data = await response.json();
-
-   const medias = await Promise.all(
-  data.results
-    .filter((m: any) => m.media_type === "movie" && m.poster_path)
-    .map(async (m: any) => {
-      const details = await getMovieDetails(m.id);
-      // créditos para pegar diretor
-      const creditsRes = await fetch(
-        `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
-      );
-      const credits = await creditsRes.json();
-      const director = credits.crew.find((c: any) => c.job === "Director");
-
-      const c = details?.production_companies?.[0];
-      const producer: Producer = {
-        name: c?.name ?? "Não informado",
-        country: c?.origin_country ?? "Não informado",
-      };
-
-      return {
-        id: m.id,
-        name: m.title,
-        type: "movies",
-        sinopse: m.overview?.trim() || "Sinopse não disponível",
-        genders: details.genres?.map((g: any) => g.name) || [],
-        srcBanner: m.backdrop_path ? `${IMG_URL}/w1280${m.backdrop_path}` : "",
-        srcBannerMobile: m.poster_path ? `${IMG_URL}/w500${m.poster_path}` : "",
-        director: director?.name || "Diretor não disponível",
-        releaseYear: m.release_date ? new Date(m.release_date).getFullYear() : 0,
-        minuteDuration: details.runtime || 0,
-        producer,
-        saved: false,
-      } as Media;
-    }),
-);
-
-    return medias;
   } catch (error) {
     console.log(error);
     return [];
@@ -172,61 +134,57 @@ export const getMovie = async (name: string): Promise<Media[]> => {
 export const getRatedMediaByGenre = async (
   genres: string[],
 ): Promise<Media[]> => {
-  const genreIds = genres
-    .map((g) => MOVIE_GENRES[g])
-    .filter(Boolean)
-    .join("|");
-
-  if (!genreIds) return [];
-
+  if (genres.length === 0) return [];
   try {
-    const response = await fetch(
-      `${API_URL}/discover/movie?api_key=${API_KEY}&${LANGUAGE}&with_genres=${genreIds}&sort_by=popularity.desc`,
-    );
+    const g = encodeURIComponent(genres.join(","));
+    return await withImages(await apiGet(`/movies/recommended?genres=${g}`));
+  } catch (error) {
+    console.log(error);
+    return [];
+  }
+};
 
-    const data = await response.json();
+const buildReviews = async (rows: any[]): Promise<Review[]> => {
+  const ids = [...new Set(rows.map((r: any) => r.mediaId))];
+  if (ids.length === 0) return [];
 
-    const medias = await Promise.all(
-      data.results
-        .filter((m: any) => m.poster_path)
-        .slice(0, 10)
-        .map(async (m: any) => {
-          const details = await getMovieDetails(m.id);
+  const movies = await withImages(
+    await apiGet(`/movies/by-ids?ids=${ids.join(",")}`),
+  );
+  const byId = new Map(movies.map((m: any) => [m.id, m]));
 
-          const creditsRes = await fetch(
-            `${API_URL}/movie/${m.id}/credits?api_key=${API_KEY}&${LANGUAGE}`,
-          );
-          const credits = await creditsRes.json();
-          const director = credits.crew.find((c: any) => c.job === "Director");
+  return rows
+    .filter((r: any) => byId.has(r.mediaId))
+    .map((r: any) => ({
+      text: r.text,
+      username: r.username,
+      date: r.date,
+      rate: r.rate / 2,
+      media: byId.get(r.mediaId),
+    })) as Review[];
+};
 
-          const c = details?.production_companies?.[0];
-          const producer: Producer = {
-            name: c?.name ?? "Não informado",
-            country: c?.origin_country ?? "Não informado",
-          };
+export const getReviews = async (): Promise<Review[]> => {
+  try {
+    return await buildReviews(await apiGet("/reviews"));
+  } catch (error) {
+    console.log(error);
+    return [];
+  }
+};
 
-          return {
-            id: m.id,
-            name: m.title,
-            type: "movies",
-            sinopse: m.overview?.trim() || "Sinopse não disponível",
-            genders: details?.genres?.map((g: any) => g.name) || [],
-            srcBanner: m.backdrop_path
-              ? `${IMG_URL}/w1280${m.backdrop_path}`
-              : "",
-            srcBannerMobile: `${IMG_URL}/w500${m.poster_path}`,
-            director: director?.name || "Diretor não disponível",
-            releaseYear: m.release_date
-              ? new Date(m.release_date).getFullYear()
-              : 0,
-            minuteDuration: details?.runtime || 0,
-            producer,
-            saved: false,
-          } as Media;
-        }),
-    );
+export const getMyReviews = async (): Promise<Review[]> => {
+  try {
+    return await buildReviews(await apiGet("/users/me/reviews"));
+  } catch (error) {
+    console.log(error);
+    return [];
+  }
+};
 
-    return medias;
+export const getMovieReviews = async (id: number): Promise<Review[]> => {
+  try {
+    return await buildReviews(await apiGet(`/movies/${id}/reviews`));
   } catch (error) {
     console.log(error);
     return [];

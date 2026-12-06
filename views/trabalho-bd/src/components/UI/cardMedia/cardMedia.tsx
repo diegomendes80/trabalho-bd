@@ -98,7 +98,7 @@ export const CardMedia = ({ media, className, ...props }: CardMediaProps) => {
           component="div"
           className={`info__rate ${openFocus ? "disable" : ""}`}
         >
-          <MediaRate rate={4.5} />
+          <MediaRate rate={media.rating ? Number((media.rating / 2).toFixed(1)) : 0} />
         </Box>
       </Box>
     </Box>

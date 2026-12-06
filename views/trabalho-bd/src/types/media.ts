@@ -11,6 +11,8 @@ export interface BaseMedia {
   releaseYear: number;
   producer: Producer;
   saved: boolean;
+  id?: number;
+  rating?: number | null;
 }
 
 export interface Movie extends BaseMedia {
