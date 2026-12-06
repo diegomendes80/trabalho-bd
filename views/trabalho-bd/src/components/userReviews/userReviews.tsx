@@ -6,9 +6,11 @@ import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 
 interface UserReviewsProps {
   userReviews: Review[];
+  onEdit?: (review: Review) => void;
+  onDelete?: (review: Review) => void;
 }
 
-export const UserReviews = ({ userReviews }: UserReviewsProps) => {
+export const UserReviews = ({ userReviews, onEdit, onDelete }: UserReviewsProps) => {
   return (
     <Box component={"div"} className="user-reviews-root">
       <Typography variant="h3" className="user-reviews__title">
@@ -24,7 +26,7 @@ export const UserReviews = ({ userReviews }: UserReviewsProps) => {
           </Typography>
         )}
         {userReviews.map((r, i) => (
-          <ReviewCardUser key={i} review={r} />
+          <ReviewCardUser key={r.id ?? i} review={r} onEdit={onEdit} onDelete={onDelete} />
         ))}
       </Box>
     </Box>

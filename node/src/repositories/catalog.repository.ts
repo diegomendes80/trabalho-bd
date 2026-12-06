@@ -59,6 +59,39 @@ export const catalogRepository = {
     );
   },
 
+    async createReview(codigoUsuario: number, codigoFilme: number, nota: number, comentario: string) {
+    const rows = await query<{ codigo_avaliacao: number }>(
+      "admin",
+      `INSERT INTO avaliacao (codigo_avaliacao, nota, comentario, data, codigo_filme, codigo_usuario)
+       VALUES ((SELECT COALESCE(MAX(codigo_avaliacao), 0) + 1 FROM avaliacao),
+               $1, $2, CURRENT_DATE, $3, $4)
+       RETURNING codigo_avaliacao`,
+      [nota, comentario, codigoFilme, codigoUsuario],
+    );
+    return rows[0];
+  },
+
+  async updateReview(id: number, codigoUsuario: number, nota: number, comentario: string) {
+    const rows = await query(
+      "admin",
+      `UPDATE avaliacao SET nota = $1, comentario = $2
+        WHERE codigo_avaliacao = $3 AND codigo_usuario = $4
+        RETURNING codigo_avaliacao`,
+      [nota, comentario, id, codigoUsuario],
+    );
+    return rows[0];
+  },
+
+  async deleteReview(id: number, codigoUsuario: number) {
+    const rows = await query(
+      "admin",
+      `DELETE FROM avaliacao WHERE codigo_avaliacao = $1 AND codigo_usuario = $2
+       RETURNING codigo_avaliacao`,
+      [id, codigoUsuario],
+    );
+    return rows[0];
+  },
+
   byGenres(generos: string[], limit = 10) {
     return query<MovieRow>(
       "reader",

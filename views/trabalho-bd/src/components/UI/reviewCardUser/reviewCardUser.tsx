@@ -7,9 +7,14 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 
 interface ReviewCardUserProps {
   review: Review;
+  onEdit?: (review: Review) => void;
+  onDelete?: (review: Review) => void;
 }
-
-export const ReviewCardUser = ({ review }: ReviewCardUserProps) => {
+export const ReviewCardUser = ({
+  review,
+  onEdit,
+  onDelete,
+}: ReviewCardUserProps) => {
   return (
     <Box component={"div"} className="review-card-user-root">
       <Box
@@ -40,8 +45,16 @@ export const ReviewCardUser = ({ review }: ReviewCardUserProps) => {
           </Box>
 
           <Box component={"div"} className="review-card-control">
-            <EditOutlinedIcon className="control__edit-review icon" />
-            <DeleteOutlinedIcon className="control__remove-review icon" />
+            <EditOutlinedIcon
+              className="control__edit-review icon"
+              titleAccess="Editar resenha"
+              onClick={() => onEdit?.(review)}
+            />
+            <DeleteOutlinedIcon
+              className="control__remove-review icon"
+              titleAccess="Apagar resenha"
+              onClick={() => onDelete?.(review)}
+            />
           </Box>
         </Box>
       </Box>

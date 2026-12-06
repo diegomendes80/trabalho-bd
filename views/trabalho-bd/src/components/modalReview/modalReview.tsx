@@ -8,30 +8,74 @@ import { useState, useEffect } from "react";
 import { ActionButton } from "../UI/actionButton/actionButton";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 
+import { createReview, updateReview } from "../../services/movies";
+
 interface ModalReviewProps {
-  openReview: Boolean;
+  openReview: boolean;
   media: Media;
-  isEditing: Boolean;
+  isEditing: boolean;
   onClickClose: (type: boolean) => void;
+  reviewId?: number;
+  initialRate?: number;
+  initialText?: string;
+  onSaved?: () => void;
 }
 
 export const ModalReview = ({
   openReview,
   media,
   isEditing,
+  initialRate,
+  initialText,
+  reviewId,
+  onSaved,
   onClickClose,
 }: ModalReviewProps) => {
   const [rating, setRating] = useState<number | null>(0.0);
   const [review, setReview] = useState("");
 
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    if(!openReview){
+    if (openReview) {
+      setRating(isEditing ? (initialRate ?? 0) : 0);
+      setReview(isEditing ? (initialText ?? "") : "");
+      setError("");
+    } else {
       setReview("");
       setRating(0);
     }
-  }, [openReview])
+  }, [openReview]);
 
+  const handleSend = async () => {
+    if (!rating) return setError("Escolha uma nota.");
+    if (!review.trim()) return setError("Escreva sua resenha.");
+    if (media.id == null) return setError("Filme sem identificação.");
 
+    try {
+      setSending(true);
+      setError("");
+      if (isEditing && reviewId != null) {
+        await updateReview(reviewId, rating, review.trim());
+      } else {
+        await createReview(media.id, rating, review.trim());
+      }
+      onClickClose(false);
+      onSaved?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao enviar.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!openReview) {
+      setReview("");
+      setRating(0);
+    }
+  }, [openReview]);
 
   return (
     <Box
@@ -49,7 +93,7 @@ export const ModalReview = ({
               className="close-icon"
               fontSize="small"
               onClick={() => {
-                onClickClose(false)
+                onClickClose(false);
               }}
             />
           </Box>
@@ -106,12 +150,23 @@ export const ModalReview = ({
             required
           />
         </Box>
+        {error && (
+          <Typography variant="body1" sx={{ color: "#ff6b6b", fontSize: 14 }}>
+            {error}
+          </Typography>
+        )}
 
         <ActionButton
           icon={<SendOutlinedIcon />}
           className="modal-review__send-button"
+          onClick={handleSend}
+          disabled={sending}
         >
-          Enviar Resenha
+          {sending
+            ? "Enviando..."
+            : isEditing
+              ? "Salvar alterações"
+              : "Enviar Resenha"}
         </ActionButton>
       </Box>
     </Box>

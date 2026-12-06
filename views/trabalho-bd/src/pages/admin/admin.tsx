@@ -37,6 +37,7 @@ import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 
 import { useAuth } from "../../context/authContext";
+import { AdminQueries } from "./adminQueries";
 
 import {
   getAdminTables,
@@ -60,6 +61,8 @@ type DialogMode = "create" | "edit";
 export const Admin = () => {
   const navigate = useNavigate();
   const { logout } = useAuth();
+
+  const [view, setView] = useState<"tables" | "queries">("tables");
 
   const [tables, setTables] = useState<AdminTables>({});
   const [selectedTable, setSelectedTable] = useState("");
@@ -147,6 +150,7 @@ export const Admin = () => {
   };
 
   const handleSelectTable = (table: string) => {
+    setView("tables");
     setSelectedTable(table);
     setSearch("");
     setAppliedSearch("");
@@ -384,6 +388,21 @@ export const Admin = () => {
         <Divider className="admin__divider" />
 
         <Box className="admin__navigation">
+          <Stack direction="row" className="admin__tabs">
+            <Button
+              onClick={() => setView("tables")}
+              className={`admin__tab ${view === "tables" ? "admin__tab--active" : ""}`}
+            >
+              Tabelas
+            </Button>
+            <Button
+              onClick={() => setView("queries")}
+              className={`admin__tab ${view === "queries" ? "admin__tab--active" : ""}`}
+            >
+              Consultas
+            </Button>
+          </Stack>
+
           <Typography className="admin__navigation-title">
             GERENCIAMENTO
           </Typography>
@@ -394,7 +413,9 @@ export const Admin = () => {
                 key={key}
                 onClick={() => handleSelectTable(key)}
                 className={`admin__navigation-item ${
-                  selectedTable === key ? "admin__navigation-item--active" : ""
+                  view === "tables" && selectedTable === key
+                    ? "admin__navigation-item--active"
+                    : ""
                 }`}
               >
                 {definition.label}
@@ -436,11 +457,13 @@ export const Admin = () => {
             </Typography>
 
             <Typography className="admin__title">
-              Gerenciamento de dados
+              {view === "queries" ? "Consultas" : "Gerenciamento de dados"}
             </Typography>
 
             <Typography className="admin__description">
-              Gerencie as informações armazenadas na plataforma.
+              {view === "queries"
+                ? "Consultas e view da etapa 6 executadas no banco."
+                : "Gerencie as informações armazenadas na plataforma."}
             </Typography>
           </Box>
 
@@ -449,213 +472,223 @@ export const Admin = () => {
           </Box>
         </Stack>
 
-        <Box className="admin__stats">
-          <Card className="admin__stat-card">
-            <CardContent>
-              <Typography className="admin__stat-label">
-                Tabelas disponíveis
-              </Typography>
+        {view === "queries" ? (
+          <AdminQueries />
+        ) : (
+          <>
+            <Box className="admin__stats">
+              <Card className="admin__stat-card">
+                <CardContent>
+                  <Typography className="admin__stat-label">
+                    Tabelas disponíveis
+                  </Typography>
 
-              <Typography className="admin__stat-value admin__stat-value--primary">
-                {Object.keys(tables).length}
-              </Typography>
-            </CardContent>
-          </Card>
+                  <Typography className="admin__stat-value admin__stat-value--primary">
+                    {Object.keys(tables).length}
+                  </Typography>
+                </CardContent>
+              </Card>
 
-          <Card className="admin__stat-card">
-            <CardContent>
-              <Typography className="admin__stat-label">
-                Registros encontrados
-              </Typography>
+              <Card className="admin__stat-card">
+                <CardContent>
+                  <Typography className="admin__stat-label">
+                    Registros encontrados
+                  </Typography>
 
-              <Typography className="admin__stat-value">
-                {loadingRows ? "..." : rows.length}
-              </Typography>
-            </CardContent>
-          </Card>
+                  <Typography className="admin__stat-value">
+                    {loadingRows ? "..." : rows.length}
+                  </Typography>
+                </CardContent>
+              </Card>
 
-          <Card className="admin__stat-card">
-            <CardContent>
-              <Typography className="admin__stat-label">
-                Tabela selecionada
-              </Typography>
+              <Card className="admin__stat-card">
+                <CardContent>
+                  <Typography className="admin__stat-label">
+                    Tabela selecionada
+                  </Typography>
 
-              <Typography className="admin__stat-selected">
-                {selectedDefinition?.label ?? "—"}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Box>
-
-        <Paper className="admin__content">
-          <Box className="admin__content-header">
-            <Box>
-              <Typography className="admin__content-title">
-                {selectedDefinition?.label ?? "Registros"}
-              </Typography>
-
-              <Typography className="admin__content-description">
-                Visualização e gerenciamento dos registros
-              </Typography>
+                  <Typography className="admin__stat-selected">
+                    {selectedDefinition?.label ?? "—"}
+                  </Typography>
+                </CardContent>
+              </Card>
             </Box>
 
-            <Stack className="admin__search">
-              <TextField
-                size="small"
-                placeholder="Pesquisar..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleSearch();
-                }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon className="admin__search-icon" />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
+            <Paper className="admin__content">
+              <Box className="admin__content-header">
+                <Box>
+                  <Typography className="admin__content-title">
+                    {selectedDefinition?.label ?? "Registros"}
+                  </Typography>
 
-              <Button
-                variant="contained"
-                onClick={handleSearch}
-                className="admin__search-button"
-              >
-                Buscar
-              </Button>
+                  <Typography className="admin__content-description">
+                    Visualização e gerenciamento dos registros
+                  </Typography>
+                </Box>
 
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={openCreateDialog}
-                className="admin__create-button"
-              >
-                Novo registro
-              </Button>
-            </Stack>
-          </Box>
+                <Stack className="admin__search">
+                  <TextField
+                    size="small"
+                    placeholder="Pesquisar..."
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") handleSearch();
+                    }}
+                    slotProps={{
+                      input: {
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <SearchIcon className="admin__search-icon" />
+                          </InputAdornment>
+                        ),
+                      },
+                    }}
+                  />
 
-          <Divider className="admin__divider" />
+                  <Button
+                    variant="contained"
+                    onClick={handleSearch}
+                    className="admin__search-button"
+                  >
+                    Buscar
+                  </Button>
 
-          {error && (
-            <Alert
-              severity="error"
-              className="admin__alert"
-              onClose={() => setError("")}
-            >
-              {error}
-            </Alert>
-          )}
+                  <Button
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    onClick={openCreateDialog}
+                    className="admin__create-button"
+                  >
+                    Novo registro
+                  </Button>
+                </Stack>
+              </Box>
 
-          {success && (
-            <Alert
-              severity="success"
-              className="admin__alert"
-              onClose={() => setSuccess("")}
-            >
-              {success}
-            </Alert>
-          )}
+              <Divider className="admin__divider" />
 
-          {loadingRows ? (
-            <Box className="admin__table-loading">
-              <CircularProgress />
-            </Box>
-          ) : (
-            <TableContainer className="admin__table-container">
-              <Table stickyHeader size="small">
-                <TableHead>
-                  <TableRow>
-                    {selectedDefinition?.columns.map((column) => (
-                      <TableCell key={column.name}>{column.label}</TableCell>
-                    ))}
+              {error && (
+                <Alert
+                  severity="error"
+                  className="admin__alert"
+                  onClose={() => setError("")}
+                >
+                  {error}
+                </Alert>
+              )}
 
-                    <TableCell align="center">Ações</TableCell>
-                  </TableRow>
-                </TableHead>
+              {success && (
+                <Alert
+                  severity="success"
+                  className="admin__alert"
+                  onClose={() => setSuccess("")}
+                >
+                  {success}
+                </Alert>
+              )}
 
-                <TableBody>
-                  {rows.map((row, index) => (
-                    <TableRow
-                      key={
-                        selectedDefinition?.pk
-                          .map((key) => String(row[key]))
-                          .join("-") ?? index
-                      }
-                      hover
-                    >
-                      {selectedDefinition?.columns.map((column) => (
-                        <TableCell
-                          key={column.name}
-                          title={
-                            column.textarea
-                              ? String(row[column.name] ?? "")
-                              : undefined
+              {loadingRows ? (
+                <Box className="admin__table-loading">
+                  <CircularProgress />
+                </Box>
+              ) : (
+                <TableContainer className="admin__table-container">
+                  <Table stickyHeader size="small">
+                    <TableHead>
+                      <TableRow>
+                        {selectedDefinition?.columns.map((column) => (
+                          <TableCell key={column.name}>
+                            {column.label}
+                          </TableCell>
+                        ))}
+
+                        <TableCell align="center">Ações</TableCell>
+                      </TableRow>
+                    </TableHead>
+
+                    <TableBody>
+                      {rows.map((row, index) => (
+                        <TableRow
+                          key={
+                            selectedDefinition?.pk
+                              .map((key) => String(row[key]))
+                              .join("-") ?? index
                           }
+                          hover
                         >
-                          {formatValue(row[column.name], column)}
-                        </TableCell>
+                          {selectedDefinition?.columns.map((column) => (
+                            <TableCell
+                              key={column.name}
+                              title={
+                                column.textarea
+                                  ? String(row[column.name] ?? "")
+                                  : undefined
+                              }
+                            >
+                              {formatValue(row[column.name], column)}
+                            </TableCell>
+                          ))}
+
+                          <TableCell align="center">
+                            <Box
+                              sx={{
+                                display: "flex",
+                                flexDirection: "row",
+                                justifyContent: "center",
+                                alignItems: "center",
+                                gap: 0.5,
+                              }}
+                            >
+                              <Tooltip title="Editar registro">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => openEditDialog(row)}
+                                  className="admin__action-button admin__action-button--edit"
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+
+                              <Tooltip title="Excluir registro">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => openDeleteDialog(row)}
+                                  className="admin__action-button admin__action-button--delete"
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </Box>
+                          </TableCell>
+                        </TableRow>
                       ))}
 
-                      <TableCell align="center">
-                        <Box
-                          sx={{
-                            display: "flex",
-                            flexDirection: "row",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            gap: 0.5,
-                          }}
-                        >
-                          <Tooltip title="Editar registro">
-                            <IconButton
-                              size="small"
-                              onClick={() => openEditDialog(row)}
-                              className="admin__action-button admin__action-button--edit"
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                      {!error && rows.length === 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={
+                              (selectedDefinition?.columns.length || 0) + 1
+                            }
+                            align="center"
+                            className="admin__empty"
+                          >
+                            Nenhum registro encontrado.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
 
-                          <Tooltip title="Excluir registro">
-                            <IconButton
-                              size="small"
-                              onClick={() => openDeleteDialog(row)}
-                              className="admin__action-button admin__action-button--delete"
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+              <Divider className="admin__divider" />
 
-                  {!error && rows.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={(selectedDefinition?.columns.length || 0) + 1}
-                        align="center"
-                        className="admin__empty"
-                      >
-                        Nenhum registro encontrado.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-
-          <Divider className="admin__divider" />
-
-          <Box className="admin__content-footer">
-            <Typography>Exibindo {rows.length} registro(s)</Typography>
-          </Box>
-        </Paper>
+              <Box className="admin__content-footer">
+                <Typography>Exibindo {rows.length} registro(s)</Typography>
+              </Box>
+            </Paper>
+          </>
+        )}
       </Box>
 
       {/* FORMULÁRIO DE CADASTRO E EDIÇÃO */}

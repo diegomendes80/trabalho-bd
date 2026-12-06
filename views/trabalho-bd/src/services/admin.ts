@@ -79,3 +79,16 @@ export const deleteAdminRow = (tabela: string, pk: AdminRow) =>
     method: "DELETE",
     body: JSON.stringify(pk),
   });
+
+
+  export interface AdminQueryInfo {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export const getAdminQueries = () =>
+  request<AdminQueryInfo[]>("/admin/queries");
+
+export const runAdminQuery = (id: string) =>
+  request<AdminRow[]>(`/admin/queries/${encodeURIComponent(id)}`);

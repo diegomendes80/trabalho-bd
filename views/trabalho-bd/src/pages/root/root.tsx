@@ -19,6 +19,8 @@ export const Root = () => {
   const [openReview, setOpenReview] = useState(false);
   const [mediaToReview, setMediaToReview] = useState<Media | null>(null);
 
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const handleSelectMedia = (media: Media) => {
     setMediaToReview(media);
     setOpenLogSearch(false);
@@ -31,12 +33,10 @@ export const Root = () => {
     } else {
       document.body.style.overflow = "";
     }
-    
+
     return () => {
       document.body.style.overflow = "";
     };
-
-
   }, [openReview, openLogSearch, openSearch]);
 
   // const toggleMediaTypeExibition = (type: "movies" | "series") => {
@@ -69,6 +69,7 @@ export const Root = () => {
           media={mediaToReview}
           isEditing={false}
           onClickClose={setOpenReview}
+          onSaved={() => setRefreshKey((k) => k + 1)}
         />
       )}
 
@@ -80,8 +81,8 @@ export const Root = () => {
       />
 
       <Box component="div" className="main">
-        <MainContent/>
-        <DashboardSection />
+        <MainContent />
+       <DashboardSection refreshKey={refreshKey} />
       </Box>
     </Box>
   );
