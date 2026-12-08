@@ -752,6 +752,21 @@
       color: var(--secondary-text);
     }
 
+    // Textos dos campos desabilitados (chave primária)
+    .MuiInputLabel-root.Mui-disabled {
+      color: var(--secondary-text) !important;
+    }
+
+    .MuiInputBase-input.Mui-disabled {
+      -webkit-text-fill-color: var(--primary-text) !important;
+      opacity: 1;
+    }
+
+    .MuiFormHelperText-root.Mui-disabled {
+      color: var(--secondary-text) !important;
+      opacity: 1;
+    }
+
     input,
     textarea {
       color: var(--primary-text);
@@ -805,7 +820,6 @@
     }
   }
 }
-
 
 .admin {
   &__tabs.MuiStack-root {

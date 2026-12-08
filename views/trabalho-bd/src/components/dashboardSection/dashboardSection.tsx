@@ -28,11 +28,11 @@ export const DashboardSection = ({ refreshKey = 0 }: DashboardSectionProps) => {
 
   return (
     <Box component="div" className="dashboard-section-root">
-      <DashboardCommunity
+      {/* <DashboardCommunity
         num_reviews={NUM_REVIEWS}
         active_members={ACTIVE_MEMBERS}
         average_rating={AVERAGE_RATING}
-      />
+      /> */}
       <DashboardReviews reviews={reviews} />
     </Box>
   );
