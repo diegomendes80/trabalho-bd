@@ -4,8 +4,7 @@ import { env } from "./config/env";
 
 export type Perfil = "reader" | "admin";
 
-// Pool = conexões reaproveitadas (equivale ao psycopg2.connect do slide,
-// mas sem abrir e fechar a cada consulta).
+//pools
 const criarPool = (perfil: Perfil) =>
   new Pool({
     host: env.db.host,

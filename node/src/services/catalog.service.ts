@@ -33,7 +33,7 @@ const toMedia = (m: MovieRow) => ({
   // poster/banner são preenchidos no front, via TMDB
   srcBanner: "",
   srcBannerMobile: "",
-  saved: false,
+  saved: false, //funcionalidade descontinuada
 });
 
 const toReview = (r: any) => ({
